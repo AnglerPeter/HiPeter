@@ -61,15 +61,20 @@
                 return null;
             };
 
-            // 곱셈·나눗셈 우선 법칙을 적용해 "num1 op1 num2 op2 num3"를 계산
-            const evaluateExpression = (num1, op1, num2, op2, num3) => {
-                const isHigh = (op) => op === '×' || op === '÷';
-                if (isHigh(op2) && !isHigh(op1)) {
-                    // 예: 2 + 3 × 4 → 3 × 4 를 먼저 계산
-                    return applyOp(num1, op1, applyOp(num2, op2, num3));
+            // 사칙연산 법칙으로 "A X B Y C"를 계산
+            //  - X가 덧셈·뺄셈이고 Y가 곱셈·나눗셈이면: B Y C 를 먼저 계산한 뒤, 그 값을 A에 더하거나 A에서 뺀다
+            //      예) 9 − 2 × 3 = 9 − (2 × 3) = 9 − 6 = 3
+            //  - 그 밖의 경우(우선순위가 같거나 X가 더 높음)는 왼쪽부터 계산한다
+            //      예) 9 − 2 + 3 = (9 − 2) + 3 = 10,  6 × 2 − 3 = (6 × 2) − 3 = 9
+            const evaluateExpression = (A, X, B, Y, C) => {
+                const isMulDiv = (op) => op === '×' || op === '÷';
+                const isAddSub = (op) => op === '+' || op === '-';
+                if (isAddSub(X) && isMulDiv(Y)) {
+                    const BC = applyOp(B, Y, C);   // 1단계: B와 C를 먼저 계산
+                    return applyOp(A, X, BC);      // 2단계: A에 더하거나 A에서 뺀다
                 }
-                // 우선순위가 같거나 앞쪽이 높으면 왼쪽부터 계산
-                return applyOp(applyOp(num1, op1, num2), op2, num3);
+                const AB = applyOp(A, X, B);       // 1단계: A와 B를 먼저 계산
+                return applyOp(AB, Y, C);          // 2단계: 그 값과 C를 계산
             };
 
             const generateProblems = useCallback(() => {
